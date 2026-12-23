@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection: papers/{paperId}
+//   - ownerId: string (required, immutable, Firebase Auth UID, size <= 128)
+//   - title: string (required, size <= 160)
+//   - subject: string (required, size <= 100)
+//   - examType: string (required, enum: 'Mid-Sem' | 'End-Sem' | 'Quiz / Internal' | 'Lab / Viva')
+//   - extractor: string (optional, enum: 'raw_text' | 'plain_text' | 'pdf_parse' | 'mammoth_docx' | 'gemini_vision' | 'seed')
+//   - status: string (required, enum: 'Draft' | 'In Review' | 'Ready' | 'Submitted to HOD' | 'Approved')
+//   - questions: list (required, size <= 100)
+//   - metrics: map (required, size <= 20)
+//   - createdAt: string (optional, immutable, ISO 8601 timestamp, size <= 40)
+//   - updatedAt: string (required, ISO 8601 timestamp, size <= 40)
+//
+// Access Matrix:
+// Collection: papers/{paperId}
+//   - get, list: Owner only (isAuthenticated() && resource.data.ownerId == request.auth.uid)
+//   - create, update, delete: Denied to direct client SDK writes (allow write: if false).
+//     All writes go through the Express backend using Firebase Admin SDK after verifyIdToken()
+//     and ownerId enforcement.
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isPaperOwner() {
+      return isAuthenticated() && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /papers/{paperId} {
+      // Rules are not filters: client queries must filter with where('ownerId', '==', auth.currentUser.uid).
+      allow get, list: if isPaperOwner();
+
+      // Server-owned collection: mutations run through verified backend Admin SDK only.
+      allow create, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

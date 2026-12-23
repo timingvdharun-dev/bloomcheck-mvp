@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "QuestionPaper": {
+      "title": "QuestionPaper",
+      "description": "An audited exam question paper owned by a faculty member, containing parsed questions, Bloom's Taxonomy alignment metrics, and export status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the staff member who owns this paper.",
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title of the exam paper.",
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "description": "Course code and subject label (e.g., CS301 · DBMS).",
+          "maxLength": 100
+        },
+        "examType": {
+          "type": "string",
+          "description": "Blueprint template name.",
+          "enum": ["Mid-Sem", "End-Sem", "Quiz / Internal", "Lab / Viva"]
+        },
+        "extractor": {
+          "type": "string",
+          "description": "Extraction source used to parse the paper.",
+          "enum": ["raw_text", "plain_text", "pdf_parse", "mammoth_docx", "gemini_vision", "seed"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Workflow status of the paper.",
+          "enum": ["Draft", "In Review", "Ready", "Submitted to HOD", "Approved"]
+        },
+        "questions": {
+          "type": "array",
+          "description": "List of parsed/audited exam questions and optional AI enhancements (max 100 questions)."
+        },
+        "metrics": {
+          "type": "object",
+          "description": "Computed Bloom's Taxonomy distribution and overall alignment score (0–100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO 8601 creation timestamp.",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 8601 last update timestamp.",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "subject",
+        "examType",
+        "status",
+        "questions",
+        "metrics",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/papers/{paperId}": {
+      "schema": "QuestionPaper",
+      "description": "Per-user exam question papers audited and enhanced with Bloom's Taxonomy. Read access is restricted to the document owner; writes are performed by the verified Admin SDK backend (or owner-scoped rules)."
+    }
+  }
+}
